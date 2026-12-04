@@ -80,6 +80,7 @@ $exoAddpoltxt = $cloudDir + '\EmailAddressPolicies_EXO.txt'
 $exoAddpoljson = $cloudDir + '\Get-EmailAddressPolicy.json'
 $MigServerTestJson = $cloudDir + '\Test-MigrationServerAvailability_AutoD.json'
 $exoOrgReljson =  $cloudDir + '\Get-OrganizationRelationship.json'
+$availAddressjson = $cloudDir + '\Get-AvailabilityAddressSpace.json'
 
 #Create Collection Folder:
 if (!(Test-Path $outputDir)){
@@ -249,6 +250,7 @@ Write-Host -ForegroundColor Cyan "Connecting to Entra ID..."
         $exosvcPrinc = Get-MgServicePrincipal -Filter "AppId eq '$exoSvcid'"
         $skypsvcPrinc = Get-MgServicePrincipal -Filter "AppId eq '$skypeSvcid'"
         $hybridapp = Get-MgServicePrincipal -Filter "startsWith(DisplayName, 'ExchangeServerApp')"
+        $hybridapp | ConvertTo-Json | Out-File $hybridappjson
         $exosvcPrinc | ConvertTo-Json | Out-File $exoSvcPrincjson
         $exosvcPrinc | Export-Clixml $exoSvcPrincxml
         $skypsvcPrinc | ConvertTo-Json | Out-File $spoSvcPrincjson
@@ -276,8 +278,14 @@ Add-Content $clSharingPath -Value "===Org Relationship Details===:"
 $orgRel = Get-OrganizationRelationship 
 $orgRel |FL | Out-File -Append $clSharingPath
 $orgRel | ConvertTo-Json | Out-File $exoOrgReljson
+$availAddspace = Get-AvailabilityAddressSpace
+if ($null -ne $availAddspace) {
+    $availAddspace | ConvertTo-Json | Out-File $availAddressjson
+} else {
+    Add-Content $clSharingPath -Value "===No Availability Address Space info found==="
+}
 
-#Fed Org Info:
+#Federated Organization Info:
 $fedoiText = "===Federated Organization Information==="
 $fedoiText | Out-File $clfederatConfpath
 $fedOI = Get-FederatedOrganizationIdentifier
@@ -326,7 +334,7 @@ Start-Sleep -Seconds 2
 #Mail Flow Configs:
 $outbCtext = "===O365 Outbound Connector Details===:"
 $outbCtext | Out-File $outbConnpath
-$o365OutConn = Get-OutboundConnector -IncludeTestModeConnectors $true
+$o365OutConn = Get-OutboundConnector 
 $o365OutConn | FL | Out-File -Append $outbConnpath
 $o365OutConn | ConvertTo-Json | Out-File $outbConnjson 
 $inbCtext = "===O365 Inbound Connector Details===:"
